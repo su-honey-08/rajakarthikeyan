@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>One glass of milk</title>
+<meta name="claude:search" content="A cartoon game that starts with a glass of milk. Choose to make curd, yoghurt, buttermilk or high-protein milk, then heat, filter, culture, churn and flavour it step by step like a home kitchen or dairy factory.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<style>
+/* layout: path trail, big glass stage, question and choices underneath */
+:root{--bg:#ffedd0;--card:#fffdf6;--fg:#3b2618;--line:#3b2618;--acc:#d9531e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1d18;--card:#3d2c24;--fg:#fff2dc;--line:#120b08;--acc:#ff8a4c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2a1d18;--card:#3d2c24;--fg:#fff2dc;--line:#120b08;--acc:#ff8a4c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:500 16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding-block:12px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(26px,5vw,38px);margin:0}
+h2{font-size:21px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:700 16px Fredoka,system-ui,sans-serif;background:var(--card);color:var(--fg);border:3px solid var(--line);border-radius:14px;padding:9px 14px;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+button.on{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+canvas{display:block;width:100%;aspect-ratio:4/3;border:4px solid var(--line);border-radius:22px;margin:10px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.card{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px}
+#msg{font-weight:700;min-height:1.5em;margin:10px 0 0}
+.step{border-top:2px dashed var(--line);padding:8px 0}.step small{opacity:.8;font-size:14px}h3{margin:14px 0 6px}
+input[type=range]{width:min(420px,100%);accent-color:var(--acc)}
+</style>
+<main>
+<h1>One glass of milk</h1>
+<div id="trail"></div>
+<canvas id="cv" width="800" height="600" role="img" aria-label="Your glass of milk"></canvas>
+<div class="card"><h2 id="q"></h2><div class="row" id="ui"></div><p id="msg" aria-live="polite"></p><div id="report"></div></div>
+<div class="row" style="margin-top:12px"><button id="home">🥛 New glass</button><span id="shelf"></span></div>
+</main>
+<script>
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=id=>document.getElementById(id);
+const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=800*dpr;cv.height=600*dpr;c.scale(dpr,dpr);
+const INK='#3b2618';
+/* option: [label, points lost, what happened, look, ruins] ; nothing is judged until the end */
+const pick=(q,o,best,fact)=>({k:'pick',q,vis:'glass',o,best,fact});
+const hold=(q,vis,from,to,lo,hi,max,label,fact,unit='°C',id)=>({k:'hold',q,vis,from,to,lo,hi,max,label,fact,unit,id});
+const wait=(q,lo,hi,max,fact,thick,col)=>({k:'wait',q,vis:'box',lo,hi,max,fact,thick,col});
+const stir=(q,vis,turns,max,fact,e)=>({k:'stir',q,vis,turns,max,fact,e});
+const add=(q,o,fact)=>({k:'add',q,vis:'glass',o,fact});
+const heat=fact=>hold('Heat the milk. Stop when you think it is ready.','pot',5,100,85,95,14,'HOLD TO HEAT',fact);
+const cool=(lo,hi,fact)=>hold('Now cool it. Stop when you think it is ready.','glass',null,5,lo,hi,15,'HOLD TO COOL',fact,'°C','cool');
+const P={
+curd:{name:'Curd',icon:'🥣',protein:'about 3.5 g',steps:[
+ pick('Which milk goes in?',[['Full cream milk',0,'Rich milk for creamy curd.',{col:'#fff6dc'}],['Toned milk',0,'Lighter milk for a softer curd.',{col:'#fffdf4'}],['Flavoured milkshake',15,'Sugar and flavouring spoiled a clean set.',{col:'#f8b9c8'}]],'Full cream or toned milk','Factories standardise the fat so every cup sets the same.'),
+ heat('Heating kills germs and unfolds whey proteins, so curd sets firmer.'),
+ cool(35,45,'Curd bacteria like it warm. Above about 50 °C many of them die.'),
+ pick('What goes in next?',[['A spoon of old curd',0,'Live bacteria went in.',{bugs:1}],['Lemon juice',40,'Acid split the milk into lumps and whey.',{lumps:1},'acid'],['Baker’s yeast',40,'Yeast cannot set milk.',{foam:1},'noset']],'A spoon of old curd','Dairies use measured starter cultures.'),
+ stir('Stir it as much as you like.','glass',2,8,'A gentle mix spreads the bacteria evenly.'),
+ wait('Cover it and keep it warm. For how long?',6,10,22,'Bacteria turn lactose into acid, and the acid sets the milk proteins.',.75,'#fffaea'),
+ pick('Where does it go now?',[['Into the fridge',0,'It stayed mild.',{temp:5}],['Leave it on the counter',10,'It kept fermenting and turned sour.',{temp:30}]],'Into the fridge','Cold slows the bacteria.')]},
+yoghurt:{name:'Yoghurt',icon:'🍨',protein:'about 4–5 g',steps:[
+ pick('What do you mix into the milk first?',[['A little skim milk powder',0,'Extra milk solids for body.',{col:'#fff8e4'}],['A cup of water',15,'The milk was watered down.',{col:'#f3f8fb',weak:1}],['A spoon of butter',10,'Butter floated on top.',{col:'#ffe998'}]],'A little skim milk powder','Industry may add milk powder, then homogenise.'),
+ heat('Plants often hold the milk at 85–95 °C for several minutes.'),
+ cool(41,45,'Both yoghurt bacteria grow well at about 42–45 °C.'),
+ pick('What goes in next?',[['S. thermophilus + L. bulgaricus',0,'The yoghurt pair went in.',{bugs:1}],['Vinegar',40,'Acid curdled it into lumps.',{lumps:1},'acid'],['Soap',80,'There is soap in it.',{foam:1,col:'#d8f3c8'},'soap']],'S. thermophilus + L. bulgaricus','These two species define standard yoghurt.'),
+ wait('Keep it in the incubator. For how long?',4,6,26,'Yoghurt is ready at a pH of about 4.6.',.95,'#fffaea'),
+ add('Flavour it, or leave it plain.',[['🥭','mango'],['🍓','strawberry'],['🍯','honey'],['🥜','nuts']],'Fruit is often mixed in before filling.')]},
+butter:{name:'Buttermilk',icon:'🥤',protein:'about 1.5–3 g',steps:[
+ heat('Cultured buttermilk also starts with well heated milk.'),
+ cool(20,25,'Buttermilk cultures prefer it cooler than yoghurt does.'),
+ pick('What goes in next?',[['Lactococcus starter',0,'Tangy bacteria went in.',{bugs:1}],['Table salt',40,'Salt ferments nothing.',{},'noset'],['Lemon squash',40,'It split the milk into lumps.',{lumps:1,col:'#fdf3b0'},'acid']],'Lactococcus starter','Some cultures also give a buttery aroma.'),
+ wait('Let it sit. For how long?',12,16,20,'Cool fermentation is slow, so it takes overnight.',.7,'#fffaea'),
+ stir('Churn it as much as you like.','churn',5,12,'Churning breaks the curd into a smooth drink.',{thick:.3,foam:1}),
+ pick('Thin it with…',[['Cold water and a pinch of salt',0,'Light and refreshing.',{thick:.12,temp:5}],['More cream',12,'It came out too heavy to drink.',{thick:.7,col:'#fff0c2'}],['Cooking oil',30,'A layer of oil is floating on top.',{col:'#f4d34a'},'oil']],'Cold water and a pinch of salt','Chaas should pour freely.'),
+ add('Season it, or leave it plain.',[['🌿','coriander'],['🫚','ginger'],['🌶️','green chilli'],['🟤','roasted cumin']],'Packed chaas is kept chilled or heat treated.')]},
+protein:{name:'High-protein milk',icon:'💪',protein:'about 6–10 g',steps:[
+ pick('First, prepare the milk.',[['Spin off the cream',0,'You got skim milk.',{col:'#f4f8ff'}],['Add extra cream',18,'That added fat, not protein.',{col:'#ffefc0'}],['Add sugar',18,'Sweeter, with no more protein.',{}]],'Spin off the cream','A centrifuge separates the cream.'),
+ hold('Push it through the membrane. Stop when you like.','filter',3.3,13,7,9,28,'HOLD TO FILTER','Ultrafiltration passes water and lactose and keeps protein.','g','uf'),
+ pick('Anything to add?',[['Lactase enzyme',0,'Lactase split the lactose.',{}],['Nothing',0,'The remaining lactose stayed.',{}],['Yeast',20,'It turned fizzy and odd.',{foam:1,col:'#efe4c0'}]],'Lactase enzyme or nothing','Lactose-free milks are made with lactase.'),
+ hold('Flash-heat it. Stop when you think it is ready.','uht',70,150,135,140,20,'HOLD TO HEAT','UHT treatment is about 135–140 °C for a few seconds.'),
+ pick('Pack it in…',[['A sterile sealed carton',0,'It stayed sterile.',{carton:1,temp:20}],['An open jug',28,'Germs from the air got back in.',{temp:30},'germs']],'A sterile sealed carton','Aseptic filling keeps sterile milk sterile.'),
+ add('Flavour it, or leave it plain.',[['🍫','chocolate'],['🍌','banana'],['☕','coffee'],['🍦','vanilla']],'Protein drinks often add stabilisers.')]}
+};
+const RUIN={acid:'Lumpy split milk',noset:'Runny milk that never set',hot:'Runny milk that never set',soap:'A glass of soapy slime',oil:'Oily chaas',germs:'Spoiled milk',weakp:'Ordinary milk, not high-protein'};
+let path=null,i=0,s=null,look,val=0,held=false,done=false,picked=[],ang=0,turned=0,last=0,finished=false,hours=2,log=[],ruin=null,risk=[],cooled=5,prot=3.3;
+const shake=0,made={};
+const fresh=()=>({col:'#fffdf4',thick:0,temp:5,bugs:0,lumps:0,foam:0,carton:0,weak:0});
+function el(tag,text,fn,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(fn)e.onclick=fn;if(cls)e.className=cls;return e}
+function say(m){$('msg').textContent=m}
+function home(){path=null;s=null;finished=false;look=fresh();picked=[];$('q').textContent='What will this glass of milk become?';$('report').replaceChildren();say('Pick a path. You get your score at the end.');$('trail').textContent='';
+ $('ui').replaceChildren(...Object.keys(P).map(k=>el('button',P[k].icon+' '+P[k].name,()=>start(k))))}
+function start(k,skip){path=k;look=fresh();picked=[];finished=false;log=[];ruin=null;risk=[];cooled=5;prot=3.3;i=0;if(skip){i=4;cooled=22;Object.assign(look,{thick:.7,col:'#fffaea',bugs:1})}$('report').replaceChildren();say('');step()}
+function step(){const p=P[path];s=p.steps[i];held=false;turned=0;
+ $('trail').textContent=p.icon+' '+p.name+' · step '+(i+1)+' of '+p.steps.length;$('q').textContent=s.q;const ui=$('ui');ui.replaceChildren();
+ if(s.k==='pick')ui.append(...[...s.o].sort(()=>Math.random()-.5).map(o=>el('button',o[0],()=>choose(o))));
+ if(s.k==='hold'){val=s.from===null?look.temp:s.from;if(s.unit==='°C')look.temp=val;const b=el('button',s.label,null,'on');b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held=true};b.onpointerup=b.onpointercancel=()=>held=false;
+  b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();held=true}};b.onkeyup=b.onblur=()=>held=false;b.oncontextmenu=e=>e.preventDefault();b.style.touchAction='none';ui.append(b,el('button','Next ▶',judgeHold))}
+ if(s.k==='wait'){hours=2;const r=document.createElement('input');r.type='range';r.min=1;r.max=24;r.value=2;r.setAttribute('aria-label','Hours');r.oninput=()=>hours=+r.value;ui.append(r,el('button','Wait ⏳',judgeWait,'on'))}
+ if(s.k==='stir')ui.append(el('button','Stir one turn',()=>{ang+=6.283;turned+=6.283}),el('button','Next ▶',judgeStir,'on'));
+ if(s.k==='add'){picked=[];ui.append(...s.o.map(([e,n])=>{const b=el('button',e+' '+n,()=>{const k=picked.findIndex(x=>x[1]===n);if(k<0)picked.push([e,n]);else picked.splice(k,1);b.classList.toggle('on',k<0)});return b}),el('button','Done ✔',()=>{const f=picked.map(x=>x[1]).join(', ')||'plain';record(f,0,'Your choice of flavour.','Anything you like','You added '+f+'.')},'on'))}}
+function record(you,lost,what,best,m){log.push({you,lost:lost*2,what,best,fact:s.fact,q:s.q});i++;held=false;if(i<P[path].steps.length){step();say(m)}else finish()}
+function choose(o){Object.assign(look,o[3]||{});let lost=o[1],what=o[2];
+ if(o[4])ruin=ruin||o[4];
+ if(o[3]&&o[3].bugs&&cooled>50){ruin=ruin||'hot';lost=30;what='The milk was still '+Math.round(cooled)+' °C, so the bacteria died.';look.bugs=0}
+ if(o[4])risk.push({acid:'curdled',noset:'never fermented',soap:'soap in it',oil:'oil in it',germs:'left open to germs'}[o[4]]);
+ if(o[0]==='Leave it on the counter')risk.push('left out warm');
+ if(o[0]==='Yeast')risk.push('yeast growing in it');
+ record(o[0],lost,what,s.best,'You chose: '+o[0]+'.')}
+function judgeHold(){const v=val,d=v<s.lo?s.lo-v:v>s.hi?v-s.hi:0,g=s.unit==='g',lost=Math.min(s.max,Math.ceil(d*(g?9:s.id==='cool'?1:.8)));
+ if(s.id==='cool')cooled=v;else if(!g&&v<(s.vis==='uht'?135:72))risk.push(s.vis==='uht'?'not sterilised':'germs not killed by heating');const you=v.toFixed(g?1:0)+' '+s.unit+(g?' protein':'');
+ let what=d?(v<s.lo?(s.id==='cool'?'Cooled too far.':g?'Not concentrated enough.':'Not hot enough.'):(s.id==='cool'?'Still too hot.':g?'So thick it clogged the membrane.':'Too hot, with a cooked taste.')):'Right in the range.';
+ if(g){prot=v;look.thick=v>10?.8:0;if(v<5)ruin=ruin||'weakp'}
+ record(you,lost,what,s.lo+'–'+s.hi+' '+s.unit,'Stopped at '+you+'.')}
+function judgeWait(){const h=hours,d=h<s.lo?s.lo-h:h>s.hi?h-s.hi:0,dead=ruin||cooled>50,lost=Math.min(s.max,d*5);
+ if(!dead){look.thick=s.thick*(h<s.lo?h/s.lo*.6:1)*(look.weak?.5:1);look.col=s.col;if(h>s.hi+2)look.lumps=1}
+ if(h>s.hi+2)risk.push('left to ferment far too long');
+ record(h+' hours',lost,d?(h<s.lo?'Too short, so it is thin.':'Too long, so it turned sour with whey.'):'Good timing.',s.lo+'–'+s.hi+' hours','You waited '+h+' hours.')}
+function judgeStir(){const n=Math.floor(turned/6.283+.02),good=s.turns;let lost=Math.round(s.max*Math.max(0,good-n)/good),what=lost?'Not mixed enough.':'Well mixed.';
+ if(n>good*4){lost=s.max;what='Overworked, so it lost its body.';look.thick*=.5}
+ if(n&&s.e)Object.assign(look,s.e);record(n+' turns',lost,what,'About '+good+' turns','You stirred '+n+' turns.')}
+function finish(){finished=true;s=null;const p=P[path],flav=picked.map(x=>x[1]).join(' and ');
+ if((ruin==='hot'||ruin==='noset')&&!risk.length)risk.push('never fermented');
+ let score=Math.max(1,100-log.reduce((a,l)=>a+l.lost,0));if(ruin)score=Math.min(score,15);if(risk.length)score=Math.min(score,10);if(risk.includes('soap in it'))score=1;
+ const verdict=risk.length?'UNSAFE. Do not drink':ruin?'Failed batch':score>=95?'Excellent':score>=85?'Good':score>=70?'Barely passable':score>=40?'Do not serve this':'Pour it away';
+ const shown=path==='yoghurt'?Math.max(1,Math.round(score*.65)):score;
+ const name=ruin?RUIN[ruin]:(score<85?'A poor ':'')+(flav?flav+' ':'')+p.name.toLowerCase();
+ made[path]=Math.max(made[path]||0,shown);$('trail').textContent=p.icon+' '+p.name+' · result';$('q').textContent=shown+' / 100 · '+(path==='yoghurt'&&verdict==='Excellent'?'As good as yoghurt gets (65 max)':verdict);
+ say((risk.length?'⚠ Unsafe because: '+risk.join(', ')+'. ':'')+'You made: '+name+'.'+(path==='protein'&&!ruin?' It has '+prot.toFixed(1)+' g protein per 100 ml.':''));
+ const ui=$('ui');ui.replaceChildren(el('button','Try again',()=>start(path),'on'),el('button','Make something else',home));
+ if(path==='curd'&&!ruin&&!risk.length&&score>=70)ui.append(el('button','🥤 Churn my curd into buttermilk',()=>start('butter',1)));
+ $('report').replaceChildren(el('h3','How you made it'),...log.map(l=>{const d=el('div',null,null,'step');d.append(el('b',l.q),el('div','You: '+l.you+' · '+(l.lost?'−'+(path==='yoghurt'?Math.round(l.lost*.65):l.lost)+' points':'full marks')),el('div',l.what+(l.lost?' Best: '+l.best+'.':'')),el('small',l.fact));return d}));
+ $('shelf').textContent='Best scores: '+Object.keys(made).map(k=>P[k].icon+' '+made[k]+'/100').join('   ')}
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*600/r.height]};
+let drag=null;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const[x,y]=at(e);drag=Math.atan2(y-330,x-400)};
+cv.onpointermove=e=>{if(drag===null)return;const[x,y]=at(e),a=Math.atan2(y-330,x-400);let d=Math.atan2(Math.sin(a-drag),Math.cos(a-drag));drag=a;if(s&&s.k==='stir'){ang+=d;turned+=Math.abs(d)}};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+function box(x,y,w,h,f,r=10,st){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill();if(st){c.strokeStyle=st;c.lineWidth=5;c.stroke()}}
+function dot(x,y,r,f){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill()}
+function text(t,x,y,z=26,f=INK){c.font='700 '+z+'px Fredoka,system-ui,sans-serif';c.fillStyle=f;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
+function glass(t){const x=400+Math.sin(t*40)*shake*14;
+ c.beginPath();c.ellipse(x,520,160,22,0,0,7);c.fillStyle='rgba(0,0,0,.18)';c.fill();
+ if(look.carton){box(x-100,180,200,335,'#3f8fd0',14,INK);c.beginPath();c.moveTo(x-100,185);c.lineTo(x,110);c.lineTo(x+100,185);c.closePath();c.fillStyle='#6fb3e8';c.fill();c.stroke();box(x-75,270,150,130,'#fff',18,INK);text('HIGH',x,305,34);text('PROTEIN',x,345,30);text('💪',x,378,30);picked.forEach((p,k)=>text(p[0],x-60+k*40,450,38));return}
+ const path_=()=>{c.beginPath();c.moveTo(x-145,150);c.lineTo(x+145,150);c.lineTo(x+110,505);c.quadraticCurveTo(x+108,520,x+92,520);c.lineTo(x-92,520);c.quadraticCurveTo(x-108,520,x-110,505);c.closePath()};
+ path_();c.fillStyle='rgba(255,255,255,.45)';c.fill();c.save();path_();c.clip();
+ const wave=(1-look.thick)*(s&&s.k==='stir'&&drag!==null?18:6),top=215;c.beginPath();c.moveTo(x-160,530);for(let k=-160;k<=160;k+=10)c.lineTo(x+k,top+Math.sin(k/35+t*3)*wave);c.lineTo(x+160,530);c.closePath();c.fillStyle=look.col;c.fill();
+ if(look.lumps)for(let k=0;k<40;k++)dot(x-110+(k*61)%220,240+(k*37)%260,9+k%8,'#efe3b8');
+ if(look.bugs)for(let k=0;k<9;k++){const bx=x-80+(k*67)%160+Math.sin(t*2+k)*14,by=260+(k*53)%230+Math.cos(t*2.3+k)*10;box(bx-20,by-10,40,20,k%2?'#8fd36a':'#7cc6f0',10);dot(bx-6,by-2,3,INK);dot(bx+7,by-2,3,INK)}
+ if(look.foam)for(let k=0;k<22;k++)dot(x-125+(k*47)%250,215+Math.sin(t*4+k)*4,8+k%7,'#fff');
+ if(s&&s.k==='stir'){c.strokeStyle='rgba(180,150,110,.6)';c.lineWidth=7;for(let k=0;k<3;k++){c.beginPath();c.ellipse(x,300+k*60,80-k*10,18,0,ang+k,ang+k+3.6);c.stroke()}}
+ c.restore();path_();c.strokeStyle=INK;c.lineWidth=7;c.stroke();box(x-118,190,14,250,'rgba(255,255,255,.7)',7);
+ if(look.thick>.6){c.save();c.translate(x+70,215);c.rotate(.35);box(-8,-120,16,130,'#c9d2d8',8,INK);c.restore()}
+ picked.forEach((p,k)=>{for(let j=0;j<3;j++)text(p[0],x-85+((k*4+j)*53)%170,215+((k+j)%2)*22,40)})}
+function scene(t){const v=finished?'glass':s?s.vis:'glass';const bg={glass:['#bfe6f5','#c98b55'],pot:['#ffd9a8','#8a5a44'],box:['#5b4a6e','#3f3450'],churn:['#d7efc2','#a5744a'],filter:['#dbe6ff','#7d8bb0'],uht:['#ffc9b8','#8d6a72']}[v];
+ box(0,0,800,600,bg[0],0);box(0,500,800,100,bg[1],0);
+ if(v==='glass'){box(580,60,170,150,'#fff',14,INK);box(590,70,150,130,'#8fd0f5',8);dot(700,105,24,'#ffd93d');text('🌳',630,165,56)}
+ glass(t);
+ if(v==='box'){box(160,90,480,450,'rgba(255,200,90,.18)',30,'#ffd27a');text('WARM INCUBATOR · '+hours+' h',400,55,30,'#fff');dot(690,120,42,'#fff');c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.moveTo(690,120);c.lineTo(690+Math.sin(hours/12*6.283)*30,120-Math.cos(hours/12*6.283)*30);c.stroke();if(look.bugs)text('z z z',130,200+Math.sin(t*2)*8,34,'#fff')}
+ if(v==='pot'){box(245,525,310,30,'#555',8,INK);if(held)for(let k=0;k<9;k++)text('🔥',270+k*33,555+Math.sin(t*15+k)*6,38)}
+ if(v==='uht'){c.strokeStyle=held?'#e8432a':'#9aa4aa';c.lineWidth=18;for(let k=0;k<6;k++){c.beginPath();c.ellipse(400,190+k*58,190,24,0,0,Math.PI);c.stroke()}}
+ if(v==='filter'){box(600,120,22,380,'#fff',6,INK);for(let k=0;k<16;k++)box(605,128+k*23,12,9,'#8794b8',3);for(let k=0;k<12;k++){const q=held?((t*.5+k/12)%1):k/12;dot(505+q*230,180+(k*67)%280,7,k%2?'#6fc3f0':'#ffd93d')}for(let k=0;k<10;k++)dot(330+(k*43)%140,260+(k*71)%220,15,'#e8798a');text('protein stays',185,200);dot(185,240,15,'#e8798a');text('water + lactose pass',640,70,22)}
+ if(v==='churn'){c.save();c.translate(400+Math.cos(ang)*45,0);box(-9,60,18,370,'#b5793f',8,INK);box(-60,420,120,18,'#b5793f',8,INK);box(-18,428-42,36,84,'#b5793f',8,INK);c.restore();text('turns: '+Math.floor(turned/6.283+.02),120,60,32)}
+ if(look.temp>60)for(let k=0;k<5;k++){const q=(t*.6+k/5)%1;c.globalAlpha=1-q;text('〰',320+k*40+Math.sin(t*3+k)*10,170-q*110,44,'#fff');c.globalAlpha=1}
+ if(look.temp<=8&&!look.carton&&v==='glass')for(let k=0;k<4;k++)text('❄️',180+(k%2)*430,230+k*70+Math.sin(t*2+k)*8,34);
+ if(s&&s.k==='hold'){const from=s.from===null?100:s.from,min=Math.min(from,s.to),max=Math.max(from,s.to),Y=n=>500-(n-min)/(max-min)*400;box(40,100,46,400,'#fff',23,INK);box(32,Y(val)-7,62,14,'#e8432a',7,INK);text(val.toFixed(s.unit==='g'?1:0)+' '+s.unit,100,54,38)}}
+function frame(ms){const dt=Math.min(.05,(ms-last)/1000||0),t=ms/1000;last=ms;
+ if(s&&s.k==='hold'&&held){const from=s.from===null?100:s.from,dir=Math.sign(s.to-from);val+=dir*Math.abs(s.to-from)/(s.unit==='g'?6:s.id==='cool'?7:6)*dt;if((s.to-val)*dir<0)val=s.to;if(s.unit==='°C')look.temp=val}
+ scene(t);requestAnimationFrame(frame)}
+$('home').onclick=home;home();requestAnimationFrame(frame);
+</script>
+
+</body></html>
